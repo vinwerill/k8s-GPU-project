@@ -283,11 +283,11 @@ part: Part 3
 | Time-slicing | −1.0% | −3.7% | −5.1% | −6.4% | −6.0% | 0.54 → 2.20 ms |
 | MPS r=4 | **+72.4%** | **+29.1%** | 未測 | **+7.7%** | **+6.2%** | 0.54 → 1.26 ms |
 
-<div class="result-note">4 Pods 時兩種的 nvidia-smi 使用率都約 98%，但只有 MPS 跑得更多；b16 單一 Pod 已 98%，改 FP16 還快 56%。</div>
-<div class="source">前五欄為合計 throughput 變化，基準為同 workload 的 exclusive 1 Pod，3 次平均。b16、FP16 為補充實驗，FP16 只量速度。使用率為 nvidia-smi 整卡取樣。benchmark-summary.csv、results/exploratory-optimization-20261221-175843/、results/gpu-utilization-analysis/</div>
+<div class="result-note">4 Pods 時兩種機制的整卡 GPU 使用率都約 98%，但完成的工作量不同：time-slicing 總 throughput 幾乎未增，每 Pod p50 延遲約增至 4 倍；MPS 在 batch 1 下總 throughput 提高 72.4%。GPU 忙碌不等於完成更多工作。</div>
+<div class="source">RTX 4080 SUPER；未啟用 profiler 的 Pod scaling。使用率為 nvidia-smi 整卡取樣，不是 Pod 級 SM 使用率。throughput 相對同 workload 的 exclusive 1 Pod，3 次平均；batch 16 FP16 為補充實驗。來源：benchmark-summary.csv、results/exploratory-optimization-20261221-175843/、results/gpu-utilization-analysis/</div>
 
 <!--
-[B｜60 秒] 這頁回答第一個問題。batch 1 時，time-slicing 不論幾個 Pod，合計都和獨占一樣，只是大家平分；MPS 讓多個 Pod 的 kernel 同時執行，4 個 Pod 合計多了 72%。表格整理 4 個 Pod 的結果：batch 越大，GPU 本來就越滿，MPS 多出來的就越少，batch 32 和訓練只多 6% 到 8%；time-slicing 全部略降，補測的 batch 16 也一樣少 5%。延遲的部分，time-slicing 每個 Pod 的 p50 從 0.54 ms 變成 2.2 ms，大約 4 倍，因為要輪流；MPS 是 1.26 ms。另外，nvidia-smi 的使用率在 4 個 Pod 時兩種機制都接近 100%，但只有 MPS 真的跑得更多。〔超時可刪〕batch 16 單一 Pod 時使用率也已經 98%，但改用 FP16 還能快 56%。所以這個指標只看有沒有 kernel 在跑，不代表算力用滿。不過 MPS 有上限，上限怎麼設、隔離性怎麼樣，交給 C。
+[B｜60 秒] 這頁回答第一個問題。batch 1 時，time-slicing 不論幾個 Pod，合計 throughput 都接近 exclusive，主要是大家分時使用；MPS 讓多個 Pod 的 kernel 同時執行，4 個 Pod 合計 throughput 高 72.4%。但不能只看 GPU 使用率判斷效率：4 Pods 時兩種機制的 nvidia-smi 整卡使用率都約 98%，time-slicing 合計 throughput 卻幾乎沒增加，每 Pod p50 延遲從 0.54 ms 增至 2.20 ms，約 4 倍；MPS 的 p50 是 1.26 ms。整卡使用率表示 GPU 在取樣期間有運算活動，不直接代表有效 throughput 或算力用滿。補充實驗也看到 batch 16 單 Pod 使用率約 98%，改用 FP16 仍可提高速度 56%。因此使用率要和 throughput、延遲一起解讀。MPS 的 replicas 上限與隔離性結果接著交給 C。
 -->
 
 ---
